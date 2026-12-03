@@ -11,7 +11,7 @@ The following issues were identified during Jingyuan Chen's Fall 2026 research e
 | Repeated observations and exact zeros | Large positive or negative estimates on known-answer mixed-data benchmarks | Alternative estimator available |
 | Constant target series | Nonzero estimates despite zero population transfer entropy | Alternative estimator available |
 | Extreme numerical magnitudes | Internal distance calculations may overflow despite finite input observations | Corrected through loss-checked common binary scaling; changes affected extreme-input estimates |
-| Large integer observations | Conversion to floating point may collapse distinct observations | Requires KSG-specific fix |
+| Large integer observations | Conversion to floating point could collapse distinct integer observations | Corrected through loss-checked integer conversion; changes affected estimates |
 | Strong self-predictability without ties | Large negative TE estimates despite zero population TE, even without repeated observations | Requires investigation of difference-based MI estimation versus direct CMI |
 | GPU thread bounds | Excess CUDA threads could access arrays outside their valid bounds | Corrected; validated using CUDA simulation |
 | Boundary-distance ties | Equidistant candidates at the kth-neighbor boundary can produce different projected radii and TE estimates, even without duplicate observations | Requires investigation |
@@ -200,3 +200,65 @@ After the correction:
 Physical GPU hardware validation remains outstanding.
 Large integer precision loss on ordinary-scale inputs
 remains a separate issue.
+
+### Large integer precision correction
+
+The legacy KSG implementation converted integer observations
+to floating-point representations without checking whether
+the conversion preserved the original values.
+
+For sufficiently large integers, distinct observations could
+collapse into identical floating-point values, introducing
+artificial ties and incorrect TE estimates.
+
+The implementation now reuses the loss-checked integer
+conversion procedure introduced for Mesner-Shalizi. When
+direct conversion loses precision, exact integer translation
+is attempted before conversion to float64.
+
+Integer ranges that cannot be preserved by this procedure
+are explicitly rejected.
+
+The correction applies to the legacy estimator, public
+estimator interface, and optimized workspace. Original
+input arrays are not modified, and public API provenance
+continues to reflect the original observations.
+
+**Pre-correction baseline commit:** `8a685aa`
+
+**Impact on existing estimates:** Ordinary integer inputs
+remain unchanged in the tested configurations. Estimates
+affected by integer precision loss can change substantially.
+
+A reproducible comparison used two independent integer
+series of length 48, sampled sequentially without replacement
+from integers 0 through 255 using
+numpy.random.default_rng(2026).
+
+The estimator was evaluated with embedding=1 and k=4,
+adding an offset of 2**62 to the target, source, or both.
+
+| Input | Before (nats) | After (nats) |
+|---|---|---|
+| Ordinary | -0.028450 | -0.028450 |
+| Target shifted | 2.540338 | -0.028450 |
+| Source shifted | 0.000000 | -0.028450 |
+| Both shifted | 0.000000 | -0.028450 |
+
+Before the correction, floating-point conversion collapsed
+48 distinct shifted observations into a single value.
+
+- Maximum absolute change: 2.568788 nats.
+- All 27 integer-specific regression tests pass.
+- Positive and negative signed integer offsets are covered.
+- Unsigned integer translation is covered.
+- Original input preservation is verified.
+- Public API data hashes and tie counts are preserved.
+- All seven integer CUDA simulator comparisons pass.
+
+Physical GPU hardware validation remains outstanding.
+
+This correction cannot recover information lost before
+the input arrays were supplied to PyIF. It also does not
+resolve the statistical limitations of KSG on genuinely
+discrete or tied observations.

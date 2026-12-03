@@ -3,6 +3,7 @@ import numpy as np
 from sklearn.neighbors import KDTree
 from . import CPU_TE as cte
 from .te_compute import te_compute
+from .ms.numerics import checked_series
 from numbers import Integral
 
 from .preprocessing import (
@@ -34,7 +35,12 @@ class TEWorkspace:
             if not np.issubdtype(arr.dtype, np.number) or not np.isrealobj(arr):
                 raise TypeError(f"{name} must contain real numeric values")
 
-            data = np.array(arr, dtype=np.float64, copy=True)
+            if np.issubdtype(arr.dtype, np.integer):
+                data, _ = checked_series(arr, name)
+            else:
+                data = np.array(
+                    arr, dtype=np.float64, copy=True
+                )
 
             if len(data) < 2 or not np.all(np.isfinite(data)):
                 raise ValueError(f"{name} has invalid observations")
