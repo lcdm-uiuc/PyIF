@@ -22,6 +22,10 @@ def countsInKD(fn_cntX_XKY_arr, fn_cntX_XK_arr, fn_X, fn_xkyPts, fn_xdistXKY, fn
     """
     #Get distances
     i = cuda.blockDim.x * cuda.blockIdx.x + cuda.threadIdx.x
+
+    if i >= len(fn_cntX_XKY_arr):
+        return
+
     ArCnt1 = 0
     ArCnt2 = 0
     point = fn_xkyPts[i][0]
@@ -103,11 +107,11 @@ xkyPts, kyPts, xkPts, kPts, nPts, X, embedding=1, k=1):
     Cnt1, Cnt2 = 0,0
 
 
-    cntX_XKY_arr = np.zeros(len(xkyPts) - embedding, dtype="float")
-    cntX_XK_arr = np.zeros(len(xkyPts) - embedding, dtype="float")
+    cntX_XKY_arr = np.zeros(len(xkyPts), dtype="float")
+    cntX_XK_arr = np.zeros(len(xkyPts), dtype="float")
 
     threadsPerBlock = 32
-    blocksPerGrid = (len(xkyPts) - embedding + threadsPerBlock - 1) // threadsPerBlock
+    blocksPerGrid = (len(xkyPts) + threadsPerBlock - 1) // threadsPerBlock
 
     countsInKD[blocksPerGrid, threadsPerBlock](cntX_XKY_arr, cntX_XK_arr, X, xkyPts, xdistXKY, xdistXK, embedding)
 

@@ -26,7 +26,7 @@ def countsInKD(fn_cntX_XKY_arr, fn_cntX_XK_arr, fn_xdistXKY, fn_xdistXK, xkyPts,
     """
 
      #Get distances
-    for i in prange(len(xkyPts) - embedding):
+    for i in prange(len(fn_cntX_XKY_arr)):
         fn_cntX_XKY_arr[i] = 0
         fn_cntX_XK_arr[i] = 0
         point = xkyPts[i][0]
@@ -106,8 +106,8 @@ embedding=1, k=1, *, sorted_target=None):
     Cnt1, Cnt2 = 0,0
 
 
-    cntX_XKY_arr = np.zeros(len(xkyPts) - embedding, dtype="float")
-    cntX_XK_arr = np.zeros(len(xkyPts) - embedding, dtype="float")
+    cntX_XKY_arr = np.zeros(len(xkyPts), dtype="float")
+    cntX_XK_arr = np.zeros(len(xkyPts), dtype="float")
 
     if sorted_target is None:
         countsInKD(

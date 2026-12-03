@@ -2,19 +2,78 @@
 
 ## Legacy KSG implementation
 
-The following issues were identified during Jingyuan Chen's Fall 2026 research experiments. They remain open for investigation.
+The following issues were identified during Jingyuan Chen's Fall 2026 research experiments. Their investigation and resolution status is recorded below.
 
 | Issue | Observed behavior | Status |
 |---|---|---|
-| History count allocation | Potential incorrect count-array sizing for larger embeddings | Requires investigation |
+| History count allocation | Embedding length was subtracted twice, omitting the final embedded observations and potentially causing failures on valid inputs | Corrected; changes numerical estimates |
 | Neighbor radius calculation | Potential inconsistency between selected neighbors and projected counting radii | Requires mathematical review |
 | Repeated observations and exact zeros | Large positive or negative estimates on known-answer mixed-data benchmarks | Alternative estimator available |
 | Constant target series | Nonzero estimates despite zero population transfer entropy | Alternative estimator available |
 | Extreme numerical magnitudes | Internal distance calculations may overflow | Requires KSG-specific fix |
 | Large integer observations | Conversion to floating point may collapse distinct observations | Requires KSG-specific fix |
+| Strong self-predictability without ties | Large negative TE estimates despite zero population TE, even without repeated observations | Requires investigation of difference-based MI estimation versus direct CMI |
+| GPU thread bounds | Excess CUDA threads could access arrays outside their valid bounds | Corrected; validated using CUDA simulation |
 
 The Mesner-Shalizi estimator provides an alternative for mixed-data estimation. Its test suite includes known-answer benchmarks, independent neighbor-counting verification, constant series, extreme numerical scaling, integer precision, and near-perfect prediction.
 
 These tests do not establish that the corresponding issues in the legacy KSG implementation have been resolved.
 
 Future KSG changes should include reproducible regression tests and independent numerical validation.
+
+### Strong self-predictability without ties
+
+Zero-coupling logistic map experiments returned KSG estimates
+between -1.2 and -1.9 nats. An exact-echo benchmark without
+ties or coupling returned -3.69 nats, compared with
+approximately -0.001 nats from a direct conditional estimator.
+
+A suspected cause is the difference-based estimation of TE
+when the target is strongly predictable from its own past.
+This explanation requires further investigation.
+
+A direct conditional estimator will be investigated separately
+from corrections to the existing KSG implementation.
+
+For each KSG implementation correction, reproducible
+before-and-after comparisons will document whether and under
+what conditions the correction changes numerical estimates.
+
+### History count allocation correction
+
+The original CPU and GPU implementations allocated target
+count arrays of length N - 2e, where N is the original
+sample size and e is the embedding length. The embedded
+subspaces already contained N - e observations.
+
+The correction processes all N - e embedded observations
+consistently. The GPU implementation also includes a
+thread bounds check to prevent out-of-bounds accesses.
+
+**Impact on existing estimates:** This correction changes
+numerical TE estimates, including at the default embedding
+length of 1.
+
+**Pre-correction baseline commit:** `59b093dad0e90c1409d0b8c948f3fa9ca052222d`
+
+A reproducible comparison used independent standard normal
+series generated sequentially with
+numpy.random.default_rng(2026), each of length 128.
+Embedding lengths of 1, 2, 4, 8, and 16 were evaluated
+with k values of 1, 4, and 16.
+
+- Configurations with changed estimates: 15/15
+- Mean absolute change: 0.012824 nats
+- Maximum absolute change: 0.029304 nats
+- Both positive and negative changes were observed.
+
+The correction also resolves failures caused by empty
+or negatively sized count arrays for otherwise valid inputs.
+
+CPU and simulated GPU estimates agreed within 1e-12 nats
+across six test configurations. Physical GPU hardware
+validation remains outstanding.
+
+These results establish the numerical impact of the
+implementation correction, not the statistical accuracy
+of the underlying estimator.
