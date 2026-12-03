@@ -65,6 +65,33 @@ def make_spaces(X, Y, embedding=1):
         # then take 0 to N-embedding
     return xky_pts, ky_pts, xk_pts, k_pts, N-embedding
 
+def projected_neighbor_radii(tree, points, k):
+    """Calculate KSG-2 marginal radii over all k joint neighbors."""
+
+    _, indices = tree.query(points, k=k + 1)
+
+    # Preserve the existing neighbor-selection convention.
+    neighbors = indices[:, 1:]
+
+    radius_x = np.zeros(len(points), dtype=float)
+    radius_past = np.zeros(len(points), dtype=float)
+
+    for j in range(k):
+        selected = points[neighbors[:, j]]
+
+        dist_x = np.abs(
+            points[:, 0] - selected[:, 0]
+        )
+
+        dist_past = np.max(
+            np.abs(points[:, 1:] - selected[:, 1:]),
+            axis=1,
+        )
+
+        np.maximum(radius_x, dist_x, out=radius_x)
+        np.maximum(radius_past, dist_past, out=radius_past)
+
+    return radius_x, radius_past
 
 def safetyCheck(X,Y):
     '''

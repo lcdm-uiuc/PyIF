@@ -7,13 +7,14 @@ The following issues were identified during Jingyuan Chen's Fall 2026 research e
 | Issue | Observed behavior | Status |
 |---|---|---|
 | History count allocation | Embedding length was subtracted twice, omitting the final embedded observations and potentially causing failures on valid inputs | Corrected; changes numerical estimates |
-| Neighbor radius calculation | Potential inconsistency between selected neighbors and projected counting radii | Requires mathematical review |
+| Neighbor radius calculation | Marginal counting radii were calculated using only the kth joint-space neighbor rather than all k nearest neighbors | Corrected; changes numerical estimates for k > 1 in tested configurations |
 | Repeated observations and exact zeros | Large positive or negative estimates on known-answer mixed-data benchmarks | Alternative estimator available |
 | Constant target series | Nonzero estimates despite zero population transfer entropy | Alternative estimator available |
 | Extreme numerical magnitudes | Internal distance calculations may overflow | Requires KSG-specific fix |
 | Large integer observations | Conversion to floating point may collapse distinct observations | Requires KSG-specific fix |
 | Strong self-predictability without ties | Large negative TE estimates despite zero population TE, even without repeated observations | Requires investigation of difference-based MI estimation versus direct CMI |
 | GPU thread bounds | Excess CUDA threads could access arrays outside their valid bounds | Corrected; validated using CUDA simulation |
+| Boundary-distance ties | Equidistant candidates at the kth-neighbor boundary can produce different projected radii and TE estimates, even without duplicate observations | Requires investigation |
 
 The Mesner-Shalizi estimator provides an alternative for mixed-data estimation. Its test suite includes known-answer benchmarks, independent neighbor-counting verification, constant series, extreme numerical scaling, integer precision, and near-perfect prediction.
 
@@ -77,3 +78,65 @@ validation remains outstanding.
 These results establish the numerical impact of the
 implementation correction, not the statistical accuracy
 of the underlying estimator.
+
+### Projected neighbor-radius correction
+
+The legacy implementation calculated marginal counting radii
+using only the kth nearest joint-space neighbor. KSG Algorithm 2
+instead requires the maximum projected distance over all k
+selected joint-space neighbors.
+
+A shared radius calculation now implements this procedure for
+both the CPU and GPU paths. The difference-based TE estimation
+method remains unchanged.
+
+**Pre-correction baseline commit:** `392a918`
+
+**Impact on existing estimates:** This correction can change
+estimates when k > 1. The tested k = 1 configurations remained
+unchanged within numerical tolerance.
+
+A reproducible comparison used independent standard normal
+series generated sequentially with numpy.random.default_rng(2026),
+each of length 48.
+
+| Embedding | k | Before (nats) | After (nats) |
+|---|---|---|---|
+| 1 | 1 | -0.078934 | -0.078934 |
+| 3 | 1 | 0.039081 | 0.039081 |
+| 1 | 4 | 0.116956 | -0.018816 |
+| 3 | 4 | -0.191798 | -0.010061 |
+| 1 | 8 | 0.175711 | 0.003080 |
+| 3 | 8 | -0.043430 | 0.022974 |
+
+- Configurations with changed estimates: 4/6
+- Maximum absolute change: 0.181738 nats
+- Both positive and negative changes were observed.
+
+Independent brute-force reference tests verify agreement with
+KSG Algorithm 2 on the tested configurations without
+kth-neighbor boundary ties, within a tolerance of 1e-12 nats.
+
+The optimized CPU counting path also agrees with the independent
+reference on these configurations. CPU and simulated GPU estimates
+agreed across 24 additional configurations. Physical GPU hardware
+validation remains outstanding.
+
+### Boundary-distance ties
+
+Distinct embedded observations may have identical joint-space
+distances. This can occur even when the original time series
+contain no repeated observations.
+
+When multiple candidates are tied at the kth-neighbor boundary,
+different valid selections of k neighbors may produce different
+projected marginal radii.
+
+This was observed in the seed-2026 benchmark at embedding=3
+and k=4. Different neighbor selections produced TE estimates
+of approximately -0.008897 and -0.010061 nats.
+
+The existing neighbor-selection convention has been retained
+during the projected-radius correction. Deterministic tie
+handling and its numerical implications remain open for
+investigation.

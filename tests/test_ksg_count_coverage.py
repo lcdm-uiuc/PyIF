@@ -96,16 +96,20 @@ for N, embedding in [
     X = rng.normal(size=N)
     Y = rng.normal(size=N)
 
-    cpu = te_compute(
-        X, Y, k=1, embedding=embedding, GPU=False
-    )
-    gpu = te_compute(
-        X, Y, k=1, embedding=embedding, GPU=True
-    )
+    for k in [1, 4, 8]:
+        if k >= N - embedding:
+            continue
 
-    np.testing.assert_allclose(
-        cpu, gpu, rtol=0, atol=1e-12
-    )
+        cpu = te_compute(
+            X, Y, k=k, embedding=embedding, GPU=False
+        )
+        gpu = te_compute(
+            X, Y, k=k, embedding=embedding, GPU=True
+        )
+
+        np.testing.assert_allclose(
+            cpu, gpu, rtol=0, atol=1e-12
+        )
 """
 
     subprocess.run(
