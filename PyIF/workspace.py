@@ -2,12 +2,14 @@
 import numpy as np
 from sklearn.neighbors import KDTree
 from . import CPU_TE as cte
+from .te_compute import te_compute
 from numbers import Integral
 
 from .preprocessing import (
     prepare_target,
     prepare_source,
     combine_spaces,
+    ksg_needs_scaling,
 )
 
 
@@ -141,6 +143,19 @@ class TEWorkspace:
             raise ValueError("k must be a positive integer")
 
         k = int(k)
+        target = self._series[target_name]
+        source = self._series[source_name]
+
+        # Extreme pairs require common numerical scaling.
+        # Bypass cached trees to avoid mixing coordinate scales.
+        if ksg_needs_scaling(target, source):
+            return te_compute(
+                target,
+                source,
+                k=k,
+                embedding=embedding,
+                GPU=False,
+            )
 
         # Construct pair-specific spaces from cached histories.
         xky, ky, xk, history, n_points = self.make_spaces(

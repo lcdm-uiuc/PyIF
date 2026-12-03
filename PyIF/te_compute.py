@@ -5,6 +5,9 @@ from . import helper
 from . import GPU_TE as gte
 from . import CPU_TE as cte
 
+from .preprocessing import ksg_needs_scaling
+from .ms.numerics import prepare_collection
+
 def te_compute(X, Y, k=1, embedding=1, safetyCheck=False, GPU=False):
     '''
     Parameters
@@ -75,6 +78,16 @@ def te_compute(X, Y, k=1, embedding=1, safetyCheck=False, GPU=False):
     if safetyCheck and (not helper.safetyCheck(X,Y)):
         print("Safety check failed. There are duplicates in the data.")
         return None
+
+    # Rescale extreme inputs together before distance calculations.
+    if ksg_needs_scaling(X, Y):
+        prepared, _ = prepare_collection({
+            "target": X,
+            "source": Y,
+        })
+
+        X = prepared["target"]
+        Y = prepared["source"]
 
     # Make Spaces
     xkyPts, kyPts, xkPts, kPts, nPts = helper.make_spaces(X, Y,

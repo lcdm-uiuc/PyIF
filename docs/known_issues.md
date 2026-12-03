@@ -10,7 +10,7 @@ The following issues were identified during Jingyuan Chen's Fall 2026 research e
 | Neighbor radius calculation | Marginal counting radii were calculated using only the kth joint-space neighbor rather than all k nearest neighbors | Corrected; changes numerical estimates for k > 1 in tested configurations |
 | Repeated observations and exact zeros | Large positive or negative estimates on known-answer mixed-data benchmarks | Alternative estimator available |
 | Constant target series | Nonzero estimates despite zero population transfer entropy | Alternative estimator available |
-| Extreme numerical magnitudes | Internal distance calculations may overflow | Requires KSG-specific fix |
+| Extreme numerical magnitudes | Internal distance calculations may overflow despite finite input observations | Corrected through loss-checked common binary scaling; changes affected extreme-input estimates |
 | Large integer observations | Conversion to floating point may collapse distinct observations | Requires KSG-specific fix |
 | Strong self-predictability without ties | Large negative TE estimates despite zero population TE, even without repeated observations | Requires investigation of difference-based MI estimation versus direct CMI |
 | GPU thread bounds | Excess CUDA threads could access arrays outside their valid bounds | Corrected; validated using CUDA simulation |
@@ -140,3 +140,63 @@ The existing neighbor-selection convention has been retained
 during the projected-radius correction. Deterministic tie
 handling and its numerical implications remain open for
 investigation.
+
+### Extreme numerical magnitude correction
+
+Finite input observations can produce distances exceeding
+the representable floating-point range. This can result
+in numerical warnings and incorrect TE estimates without
+necessarily raising an exception.
+
+The KSG implementation now reuses the loss-checked common
+binary scaling procedure introduced for Mesner-Shalizi.
+Extreme input series are rescaled together by a power of two
+before constructing embedded spaces and KD-trees.
+
+Scaling that cannot be reversed exactly is rejected rather
+than silently discarding information. Independent
+standardization is not applied.
+
+The legacy and public estimator interfaces share this
+correction. The optimized workspace falls back to the
+legacy computational path for extreme-magnitude pairs
+to avoid mixing differently scaled cached structures.
+
+**Pre-correction baseline commit:** `2622fef`
+
+**Impact on existing estimates:** Ordinary-scale inputs
+bypass the new scaling procedure. All six ordinary-scale
+benchmark configurations remained unchanged within
+1e-12 nats.
+
+A reproducible comparison used two independent uniform
+series of length 48, generated sequentially using
+numpy.random.default_rng(2026) with bounds -0.875 and
+0.875. The first and last target observations were set
+to -0.875 and 0.875, respectively.
+
+Embedding lengths of 1 and 3, neighbor counts of 1, 4,
+and 8, and binary scaling exponents of -1020, -600,
+600, 1020, and 1024 were evaluated.
+
+Before the correction:
+
+- 29 of 30 scaling comparisons preserved the estimate.
+- All six configurations scaled by 2**1024 generated
+  numerical warnings.
+- At embedding=3 and k=8, scaling by 2**1024 changed
+  the estimate from 0.003123 to -0.038005 nats.
+- Maximum observed absolute discrepancy: 0.041128 nats.
+
+After the correction:
+
+- All 30 scaling comparisons preserved the original
+  estimates within 1e-12 nats without numerical
+  runtime warnings.
+- Lossy common scaling is explicitly rejected.
+- Extreme-scale public API and workspace tests pass.
+- All 18 extreme-scale CUDA simulator comparisons pass.
+
+Physical GPU hardware validation remains outstanding.
+Large integer precision loss on ordinary-scale inputs
+remains a separate issue.

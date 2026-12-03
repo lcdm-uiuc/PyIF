@@ -86,3 +86,25 @@ def count_tied_observations(values):
     _, counts = np.unique(arr, return_counts=True)
 
     return int(np.sum(counts[counts > 1]))
+
+
+def ksg_needs_scaling(X, Y):
+    """Identify extreme magnitudes requiring common scaling."""
+
+    if not all(
+        values.dtype.kind in "iuf"
+        for values in (X, Y)
+    ):
+        return False
+
+    maximum = max(
+        abs(float(X.min())),
+        abs(float(X.max())),
+        abs(float(Y.min())),
+        abs(float(Y.max())),
+    )
+
+    return maximum != 0 and (
+        maximum > 2.0**400
+        or maximum < 2.0**-400
+    )
