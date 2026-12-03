@@ -14,7 +14,8 @@ The following issues were identified during Jingyuan Chen's Fall 2026 research e
 | Large integer observations | Conversion to floating point could collapse distinct integer observations | Corrected through loss-checked integer conversion; changes affected estimates |
 | Strong self-predictability without ties | Large negative TE estimates despite zero population TE, even without repeated observations | Requires investigation of difference-based MI estimation versus direct CMI |
 | GPU thread bounds | Excess CUDA threads could access arrays outside their valid bounds | Corrected; validated using CUDA simulation |
-| Boundary-distance ties | Equidistant candidates at the kth-neighbor boundary can produce different projected radii and TE estimates, even without duplicate observations | Requires investigation |
+| Boundary-distance ties | Equidistant candidates at the kth-neighbor boundary can produce different projected radii and TE estimates, even without duplicate observations | Characterized experimentally; existing tie-breaking convention retained |
+| Neighbor self-exclusion | Dropping the first returned neighbor could retain the reference observation when duplicate joint points exist | Corrected; no numerical changes in 300 tested configurations |
 
 The Mesner-Shalizi estimator provides an alternative for mixed-data estimation. Its test suite includes known-answer benchmarks, independent neighbor-counting verification, constant series, extreme numerical scaling, integer precision, and near-perfect prediction.
 
@@ -141,6 +142,31 @@ during the projected-radius correction. Deterministic tie
 handling and its numerical implications remain open for
 investigation.
 
+Further investigation compared ascending and descending
+index-based tie-breaking conventions across ten random seeds
+(2026 through 2035), using independent standard normal
+series of length 48.
+
+| Embedding | k | XKY boundary ties | XK boundary ties | Affected seeds | Maximum absolute difference |
+|---|---|---|---|---|---|
+| 1 | 1 | 0 | 0 | 0/10 | 0.00000000 |
+| 1 | 4 | 0 | 4 | 3/10 | 0.00163666 |
+| 1 | 8 | 0 | 1 | 1/10 | 0.00027910 |
+| 3 | 1 | 0 | 3 | 3/10 | 0.01561728 |
+| 3 | 4 | 3 | 4 | 3/10 | 0.00365881 |
+| 3 | 8 | 2 | 4 | 3/10 | 0.00734624 |
+
+Overall, 13 of 60 configurations produced different
+estimates under the two tie-breaking conventions.
+The maximum observed difference was 0.01561728 nats.
+
+These results demonstrate sensitivity to boundary-distance
+tie handling, rather than an error in either convention.
+
+The existing convention is retained pending further
+discussion of reproducibility and deterministic neighbor
+selection.
+
 ### Extreme numerical magnitude correction
 
 Finite input observations can produce distances exceeding
@@ -262,3 +288,43 @@ This correction cannot recover information lost before
 the input arrays were supplied to PyIF. It also does not
 resolve the statistical limitations of KSG on genuinely
 discrete or tied observations.
+
+### Neighbor self-exclusion correction
+
+The original nearest-neighbor selection discarded the
+first returned observation, assuming that it was always
+the reference observation itself.
+
+In an experiment with six identical joint-space observations
+and k=2, the reference observation was not returned first
+in five cases and was incorrectly retained in two cases.
+
+The corrected implementation explicitly excludes the
+reference observation by index while preserving the
+existing selection convention when self is returned first.
+
+**Pre-correction baseline commit:** `6d96f0b`
+
+**Impact on existing estimates:** No numerical changes
+were observed in the tested configurations.
+
+Before-and-after comparisons covered five data categories:
+
+- Continuous observations
+- Discrete observations
+- Constant target
+- Constant source
+- Both series constant
+
+Ten random seeds (2026 through 2035), embedding lengths
+of 1 and 3, and neighbor counts of 1, 4, and 8 were used.
+
+- Total comparisons: 300
+- Changed estimates: 0
+- Maximum absolute change: 0.0 nats
+
+Six additional regression tests verify explicit
+self-exclusion and preservation of projected radii.
+
+This correction does not resolve the statistical
+limitations of KSG on tied or discrete observations.

@@ -65,13 +65,30 @@ def make_spaces(X, Y, embedding=1):
         # then take 0 to N-embedding
     return xky_pts, ky_pts, xk_pts, k_pts, N-embedding
 
-def projected_neighbor_radii(tree, points, k):
-    """Calculate KSG-2 marginal radii over all k joint neighbors."""
+def joint_neighbor_indices(tree, points, k):
+    """Return k joint neighbors, explicitly excluding self."""
 
     _, indices = tree.query(points, k=k + 1)
 
-    # Preserve the existing neighbor-selection convention.
-    neighbors = indices[:, 1:]
+    # Retain the existing selection for ordinary observations.
+    neighbors = indices[:, 1:].copy()
+
+    # Correct rows where the reference observation
+    # was not returned first.
+    rows = np.flatnonzero(
+        indices[:, 0] != np.arange(len(points))
+    )
+
+    for i in rows:
+        candidates = indices[i]
+        neighbors[i] = candidates[candidates != i][:k]
+
+    return neighbors
+
+def projected_neighbor_radii(tree, points, k):
+    """Calculate KSG-2 marginal radii over all k joint neighbors."""
+
+    neighbors = joint_neighbor_indices(tree, points, k)
 
     radius_x = np.zeros(len(points), dtype=float)
     radius_past = np.zeros(len(points), dtype=float)

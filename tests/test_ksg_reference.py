@@ -220,3 +220,71 @@ def test_ksg_with_boundary_distance_tie():
             rtol=0, atol=1e-12,
         )
     )
+
+@pytest.mark.parametrize("k", [1, 2, 5])
+def test_joint_neighbors_explicitly_exclude_self(k):
+    points = np.zeros((6, 2))
+
+    tree = KDTree(points, metric="chebyshev")
+
+    neighbors = helper.joint_neighbor_indices(
+        tree, points, k
+    )
+
+    assert neighbors.shape == (len(points), k)
+
+    for i, row in enumerate(neighbors):
+        assert i not in row
+        assert len(np.unique(row)) == k
+
+
+@pytest.mark.parametrize("k", [1, 2, 5])
+def test_self_exclusion_preserves_projected_radii(k):
+    datasets = [
+        np.zeros((6, 2)),
+        np.array([
+            [0.0, 0.0],
+            [0.0, 0.0],
+            [1.0, 2.0],
+            [1.0, 2.0],
+            [3.0, 1.0],
+            [4.0, 5.0],
+        ]),
+        np.random.default_rng(2026).normal(
+            size=(6, 2)
+        ),
+    ]
+
+    for points in datasets:
+        tree = KDTree(points, metric="chebyshev")
+
+        _, indices = tree.query(points, k=k + 1)
+
+        # Previous neighbor-selection convention.
+        old_neighbors = indices[:, 1:]
+
+        differences = np.abs(
+            points[:, None, :] - points[old_neighbors]
+        )
+
+        expected_x = np.max(
+            differences[:, :, 0], axis=1
+        )
+
+        expected_past = np.max(
+            differences[:, :, 1:], axis=(1, 2)
+        )
+
+        actual_x, actual_past = (
+            helper.projected_neighbor_radii(
+                tree, points, k
+            )
+        )
+
+        np.testing.assert_array_equal(
+            actual_x, expected_x
+        )
+
+        np.testing.assert_array_equal(
+            actual_past, expected_past
+        )
