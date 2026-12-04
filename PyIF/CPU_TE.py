@@ -81,7 +81,7 @@ embedding=1, k=1, *, sorted_target=None):
     #counters for summing the digammas of the point counts.
     cntX_XKY, cntX_XK, cntKY_XKY, cntK_XK = 0,0,0,0
 
-        # Calculate KSG-2 projected marginal radii.
+    # Calculate KSG-2 projected marginal radii.
     xdistXKY, kydist = projected_neighbor_radii(
         xkykdTree, xkyPts, k
     )
