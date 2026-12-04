@@ -11,16 +11,16 @@ The following issues were identified during Jingyuan Chen's Fall 2026 research e
 | Repeated observations and exact zeros | Large erroneous estimates persist on mixed-data benchmarks after implementation corrections | Statistical limitation remains; Mesner-Shalizi recommended |
 | Marginal zero-distance counting | Target marginal counts excluded all equal-valued observations rather than only the reference observation | Corrected; changes estimates on affected tied inputs |
 | Constant series | Nonzero estimates for constant target observations despite zero population TE | Addressed through an explicit zero-TE special case; changes constant-target estimates |
-| Extreme numerical magnitudes | Internal distance calculations may overflow despite finite input observations | Corrected through loss-checked common binary scaling; changes affected extreme-input estimates |
+| Extreme numerical magnitudes | Internal distance calculations may overflow despite finite input observations | Mitigated through loss-checked common binary scaling; changes affected extreme-input estimates |
 | Large integer observations | Conversion to floating point could collapse distinct integer observations | Corrected through loss-checked integer conversion; changes affected estimates |
-| Strong self-predictability without ties | Large negative TE estimates despite zero population TE, even without repeated observations | Requires investigation of difference-based MI estimation versus direct CMI |
+| Strong self-predictability without ties | Large negative TE estimates persist despite implementation corrections and zero population TE | Statistical limitation remains; direct CMI estimation will be investigated separately |
 | GPU thread bounds | Excess CUDA threads could access arrays outside their valid bounds | Corrected; validated using CUDA simulation |
 | Boundary-distance ties | Equidistant candidates at the kth-neighbor boundary can produce different projected radii and TE estimates, even without duplicate observations | Characterized experimentally; existing tie-breaking convention retained |
 | Neighbor self-exclusion | Dropping the first returned neighbor could retain the reference observation when duplicate joint points exist | Corrected; no numerical changes in 300 tested configurations |
 
 The Mesner-Shalizi estimator provides an alternative for mixed-data estimation. Its test suite includes known-answer benchmarks, independent neighbor-counting verification, constant series, extreme numerical scaling, integer precision, and near-perfect prediction.
 
-These tests do not establish that the corresponding issues in the legacy KSG implementation have been resolved.
+The Mesner-Shalizi tests establish properties of that estimator, not the correctness of the legacy KSG implementation. The KSG-specific corrections and remaining limitations are documented separately below.
 
 Future KSG changes should include reproducible regression tests and independent numerical validation.
 
@@ -260,8 +260,8 @@ After the correction:
 - All 18 extreme-scale CUDA simulator comparisons pass.
 
 Physical GPU hardware validation remains outstanding.
-Large integer precision loss on ordinary-scale inputs
-remains a separate issue.
+Large integer precision loss is addressed separately
+in the following section.
 
 ### Large integer precision correction
 
@@ -279,7 +279,10 @@ direct conversion loses precision, exact integer translation
 is attempted before conversion to float64.
 
 Integer ranges that cannot be preserved by this procedure
-are explicitly rejected.
+are explicitly rejected. The conversion is conservative
+and does not guarantee support for every potentially
+representable integer range or exact floating-point
+distance calculation.
 
 The correction applies to the legacy estimator, public
 estimator interface, and optimized workspace. Original
@@ -470,3 +473,72 @@ This special case does not establish the validity of
 KSG for general discrete or mixed distributions.
 A constant observed sample also does not necessarily
 imply a constant underlying population process.
+
+## Combined impact of KSG corrections
+
+The original implementation at commit `59b093d`
+was compared against the corrected implementation
+at commit `ba25384` using separate Git worktrees
+and the same Python environment.
+
+Both implementations received identical input series,
+neighbor counts, embedding lengths, and CPU settings.
+
+The comparison included:
+
+- 32 Week 6 benchmark configurations
+- 6 independent zero-coupling logistic-map configurations
+- 9 constant-series configurations
+
+All configurations used embedding=1.
+
+| Benchmark | k | Population TE | Before | After |
+|---|---|---|---|---|
+| Gaussian link | 16 | 0.24734812 | 0.25593525 | 0.25262642 |
+| 80% zeros, no link | 16 | 0 | 0.93629475 | 0.92950582 |
+| Echo, no link | 16 | 0 | -2.35144514 | -2.75649836 |
+| Echo plus gated link | 16 | 0.04946962 | -3.01853224 | -3.47095048 |
+| Logistic null | 4 | 0 | -3.39077577 | -4.11571649 |
+| Logistic null | 16 | 0 | -2.63895336 | -3.56085987 |
+| Constant target | 1 | 0 | 7.48246786 | 0 |
+| Constant target | 4 | 0 | 5.64913452 | 0 |
+| Constant target | 16 | 0 | 4.16423886 | 0 |
+| Constant source | 1, 4, 16 | 0 | 0 | 0 |
+| Both constant | 1, 4, 16 | 0 | 0 | 0 |
+
+Results are in nats. Values are medians across seeds
+where multiple seeds were evaluated.
+
+Of the 47 individual comparisons, 41 changed by more
+than 1e-12 nats. The maximum absolute change was
+7.48246785554133 nats.
+
+The automated test suite increased from 150 to 295
+passing tests.
+
+The corrections improve implementation correctness
+but do not guarantee improved statistical accuracy.
+
+In particular, the echo and logistic-map benchmarks
+produce estimates farther from population TE after
+the corrections. These findings demonstrate that
+severe estimation errors can persist even after
+identified implementation defects are addressed.
+
+### Remaining limitations
+
+- KSG remains unreliable on the tested mixed-data
+  and strongly self-predictive processes.
+- Boundary-distance tie selection can affect estimates.
+- Negative estimates are retained rather than clipped.
+- Numerical safeguards have been validated on tested
+  configurations, not all possible finite inputs.
+- CUDA simulator validation has been completed,
+  but physical GPU hardware validation remains outstanding.
+
+Mesner-Shalizi remains available as a separate estimator.
+Frenzel-Pompe direct conditional mutual information
+estimation will be investigated separately.
+
+The existing difference-based KSG estimation method
+has not been replaced.
