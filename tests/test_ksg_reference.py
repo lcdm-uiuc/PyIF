@@ -288,3 +288,137 @@ def test_self_exclusion_preserves_projected_radii(k):
         np.testing.assert_array_equal(
             actual_past, expected_past
         )
+
+@pytest.mark.parametrize("backend", ["cpu", "sorted"])
+def test_marginal_counts_exclude_only_self(backend):
+    from PyIF.counting import counts_sorted
+
+    X = np.array([
+        99.0, 1.0, 1.0, 2.0, 1.0, 3.0
+    ])
+
+    Y = np.arange(len(X), dtype=float)
+
+    embedding = 1
+
+    xky, _, _, _, n_points = helper.make_spaces(
+        X, Y, embedding
+    )
+
+    radii_xky = np.array([
+        0.0, 1.0, 1.0, 0.0, 1.0
+    ])
+
+    radii_xk = np.array([
+        1.0, 0.0, 1.0, 1.0, 2.0
+    ])
+
+    counts_xky = np.zeros(n_points)
+    counts_xk = np.zeros(n_points)
+
+    if backend == "cpu":
+        CPU_TE.countsInKD(
+            counts_xky,
+            counts_xk,
+            radii_xky,
+            radii_xk,
+            xky,
+            embedding,
+            X,
+        )
+    else:
+        counts_sorted(
+            counts_xky,
+            counts_xk,
+            radii_xky,
+            radii_xk,
+            xky,
+            np.sort(X[embedding:]),
+        )
+
+    np.testing.assert_array_equal(
+        counts_xky,
+        [2, 3, 4, 2, 1],
+    )
+
+    np.testing.assert_array_equal(
+        counts_xk,
+        [3, 2, 4, 3, 4],
+    )
+
+def test_gpu_marginal_counts_exclude_only_self():
+    import os
+    import subprocess
+    import sys
+
+    script = """
+import numpy as np
+
+from PyIF import GPU_TE, helper
+from PyIF.te_compute import te_compute
+
+X = np.array([
+    99.0, 1.0, 1.0, 2.0, 1.0, 3.0
+])
+
+Y = np.arange(len(X), dtype=float)
+
+embedding = 1
+
+xky, _, _, _, n_points = helper.make_spaces(
+    X, Y, embedding
+)
+
+radii_xky = np.array([
+    0.0, 1.0, 1.0, 0.0, 1.0
+])
+
+radii_xk = np.array([
+    1.0, 0.0, 1.0, 1.0, 2.0
+])
+
+counts_xky = np.zeros(n_points)
+counts_xk = np.zeros(n_points)
+
+GPU_TE.countsInKD[1, 32](
+    counts_xky,
+    counts_xk,
+    X,
+    xky,
+    radii_xky,
+    radii_xk,
+    embedding,
+)
+
+np.testing.assert_array_equal(
+    counts_xky, [2, 3, 4, 2, 1]
+)
+
+np.testing.assert_array_equal(
+    counts_xk, [3, 2, 4, 3, 4]
+)
+
+for k in [1, 2, 4]:
+    cpu = te_compute(
+        X, Y, k=k, embedding=1, GPU=False
+    )
+
+    gpu = te_compute(
+        X, Y, k=k, embedding=1, GPU=True
+    )
+
+    np.testing.assert_allclose(
+        cpu, gpu, rtol=0, atol=1e-12
+    )
+"""
+
+    subprocess.run(
+        [sys.executable, "-c", script],
+        env={
+            **os.environ,
+            "NUMBA_ENABLE_CUDASIM": "1",
+            "NUMBA_NUM_THREADS": "2",
+        },
+        check=True,
+        timeout=180,
+    )

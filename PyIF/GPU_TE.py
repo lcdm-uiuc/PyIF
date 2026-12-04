@@ -31,10 +31,16 @@ def countsInKD(fn_cntX_XKY_arr, fn_cntX_XK_arr, fn_X, fn_xkyPts, fn_xdistXKY, fn
     ArCnt2 = 0
     point = fn_xkyPts[i][0]
     for j in range(embedding, len(fn_X)):
+        # Exclude only the reference observation.
+        if j == i + embedding:
+            continue
+
         difference = abs(point - fn_X[j])
-        if difference <= fn_xdistXKY[i] and difference != 0:
+
+        if difference <= fn_xdistXKY[i]:
             ArCnt1 += 1
-        if difference <= fn_xdistXK[i] and difference != 0:
+
+        if difference <= fn_xdistXK[i]:
             ArCnt2 += 1
 
     if ArCnt1 == 0:

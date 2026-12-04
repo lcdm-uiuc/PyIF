@@ -8,7 +8,8 @@ The following issues were identified during Jingyuan Chen's Fall 2026 research e
 |---|---|---|
 | History count allocation | Embedding length was subtracted twice, omitting the final embedded observations and potentially causing failures on valid inputs | Corrected; changes numerical estimates |
 | Neighbor radius calculation | Marginal counting radii were calculated using only the kth joint-space neighbor rather than all k nearest neighbors | Corrected; changes numerical estimates for k > 1 in tested configurations |
-| Repeated observations and exact zeros | Large positive or negative estimates on known-answer mixed-data benchmarks | Alternative estimator available |
+| Repeated observations and exact zeros | Large erroneous estimates persist on mixed-data benchmarks after implementation corrections | Statistical limitation remains; Mesner-Shalizi recommended |
+| Marginal zero-distance counting | Target marginal counts excluded all equal-valued observations rather than only the reference observation | Corrected; changes estimates on affected tied inputs |
 | Constant target series | Nonzero estimates despite zero population transfer entropy | Alternative estimator available |
 | Extreme numerical magnitudes | Internal distance calculations may overflow despite finite input observations | Corrected through loss-checked common binary scaling; changes affected extreme-input estimates |
 | Large integer observations | Conversion to floating point could collapse distinct integer observations | Corrected through loss-checked integer conversion; changes affected estimates |
