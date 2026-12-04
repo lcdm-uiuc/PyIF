@@ -2,12 +2,15 @@
 import numpy as np
 from sklearn.neighbors import KDTree
 from . import CPU_TE as cte
+from .te_compute import te_compute
+from .ms.numerics import checked_series
 from numbers import Integral
 
 from .preprocessing import (
     prepare_target,
     prepare_source,
     combine_spaces,
+    ksg_needs_scaling,
 )
 
 
@@ -32,7 +35,12 @@ class TEWorkspace:
             if not np.issubdtype(arr.dtype, np.number) or not np.isrealobj(arr):
                 raise TypeError(f"{name} must contain real numeric values")
 
-            data = np.array(arr, dtype=np.float64, copy=True)
+            if np.issubdtype(arr.dtype, np.integer):
+                data, _ = checked_series(arr, name)
+            else:
+                data = np.array(
+                    arr, dtype=np.float64, copy=True
+                )
 
             if len(data) < 2 or not np.all(np.isfinite(data)):
                 raise ValueError(f"{name} has invalid observations")
@@ -141,6 +149,19 @@ class TEWorkspace:
             raise ValueError("k must be a positive integer")
 
         k = int(k)
+        target = self._series[target_name]
+        source = self._series[source_name]
+
+        # Extreme pairs require common numerical scaling.
+        # Bypass cached trees to avoid mixing coordinate scales.
+        if ksg_needs_scaling(target, source):
+            return te_compute(
+                target,
+                source,
+                k=k,
+                embedding=embedding,
+                GPU=False,
+            )
 
         # Construct pair-specific spaces from cached histories.
         xky, ky, xk, history, n_points = self.make_spaces(
@@ -153,6 +174,13 @@ class TEWorkspace:
             raise ValueError(
                 "k must be less than the number of embedded rows"
             )
+
+        # Match the legacy constant-series convention.
+        if (
+            np.all(target == target[0])
+            or np.all(source == source[0])
+        ):
+            return 0.0
 
         # These trees depend on the particular source-target pair.
         xky_tree = KDTree(xky, metric="chebyshev")

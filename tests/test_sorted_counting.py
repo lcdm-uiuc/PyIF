@@ -151,7 +151,7 @@ def test_sorted_counts_randomized_stress(kind, embedding):
             )
         )
 
-        n_counted = len(xky) - embedding
+        n_counted = n_points
 
         radius_a = np.zeros(n_points)
         radius_b = np.zeros(n_points)
@@ -197,4 +197,45 @@ def test_sorted_counts_randomized_stress(kind, embedding):
 
         np.testing.assert_array_equal(
             optimized_b, legacy_b
+        )
+
+        # Independent inclusive marginal-count reference.
+        target_values = target[embedding:]
+
+        expected_a = np.array([
+            max(
+                1,
+                np.count_nonzero(
+                    np.abs(target_values - xky[i, 0])
+                    <= radius_a[i]
+                ) - 1,
+            )
+            for i in range(n_points)
+        ])
+
+        expected_b = np.array([
+            max(
+                1,
+                np.count_nonzero(
+                    np.abs(target_values - xky[i, 0])
+                    <= radius_b[i]
+                ) - 1,
+            )
+            for i in range(n_points)
+        ])
+
+        np.testing.assert_array_equal(
+            legacy_a, expected_a
+        )
+
+        np.testing.assert_array_equal(
+            legacy_b, expected_b
+        )
+
+        np.testing.assert_array_equal(
+            optimized_a, expected_a
+        )
+
+        np.testing.assert_array_equal(
+            optimized_b, expected_b
         )
