@@ -175,6 +175,13 @@ class TEWorkspace:
                 "k must be less than the number of embedded rows"
             )
 
+        # Match the legacy constant-series convention.
+        if (
+            np.all(target == target[0])
+            or np.all(source == source[0])
+        ):
+            return 0.0
+
         # These trees depend on the particular source-target pair.
         xky_tree = KDTree(xky, metric="chebyshev")
         ky_tree = KDTree(ky, metric="chebyshev")

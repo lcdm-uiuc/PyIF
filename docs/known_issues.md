@@ -10,7 +10,7 @@ The following issues were identified during Jingyuan Chen's Fall 2026 research e
 | Neighbor radius calculation | Marginal counting radii were calculated using only the kth joint-space neighbor rather than all k nearest neighbors | Corrected; changes numerical estimates for k > 1 in tested configurations |
 | Repeated observations and exact zeros | Large erroneous estimates persist on mixed-data benchmarks after implementation corrections | Statistical limitation remains; Mesner-Shalizi recommended |
 | Marginal zero-distance counting | Target marginal counts excluded all equal-valued observations rather than only the reference observation | Corrected; changes estimates on affected tied inputs |
-| Constant target series | Nonzero estimates despite zero population transfer entropy | Alternative estimator available |
+| Constant series | Nonzero estimates for constant target observations despite zero population TE | Addressed through an explicit zero-TE special case; changes constant-target estimates |
 | Extreme numerical magnitudes | Internal distance calculations may overflow despite finite input observations | Corrected through loss-checked common binary scaling; changes affected extreme-input estimates |
 | Large integer observations | Conversion to floating point could collapse distinct integer observations | Corrected through loss-checked integer conversion; changes affected estimates |
 | Strong self-predictability without ties | Large negative TE estimates despite zero population TE, even without repeated observations | Requires investigation of difference-based MI estimation versus direct CMI |
@@ -41,6 +41,41 @@ from corrections to the existing KSG implementation.
 For each KSG implementation correction, reproducible
 before-and-after comparisons will document whether and under
 what conditions the correction changes numerical estimates.
+
+An independent zero-coupling logistic-map experiment
+was conducted after the count coverage, projected
+radius, numerical overflow, integer precision, and
+joint-neighborhood self-exclusion corrections.
+
+Each series followed x[t+1] = 4*x[t]*(1-x[t]), with
+independent initial conditions sampled uniformly
+between 0.1 and 0.9.
+
+The experiment used 10,000 observations, a burn-in
+of 500 observations, embedding=1, and random seeds
+2026, 2027, and 2028.
+
+Both input series contained only unique observations.
+
+| k | Population TE | KSG median | MS median |
+|---|---|---|---|
+| 4 | 0 | -4.11571649 | 0.00884813 |
+| 16 | 0 | -3.56085987 | 0.00221524 |
+
+All estimates are in nats. MS standardization was disabled.
+
+These results demonstrate that severe negative KSG
+estimates can persist after implementation corrections
+and in the absence of repeated input observations.
+
+The results support, but do not conclusively establish,
+the hypothesis that difference-based mutual-information
+estimation is unreliable under strong self-predictability.
+
+Direct conditional mutual information estimation
+using Frenzel-Pompe will be investigated as a separate
+selectable estimator rather than replacing the existing
+KSG estimation method.
 
 ### History count allocation correction
 
@@ -329,3 +364,109 @@ self-exclusion and preservation of projected radii.
 
 This correction does not resolve the statistical
 limitations of KSG on tied or discrete observations.
+
+### Marginal zero-distance counting correction
+
+The original target marginal counting implementation
+excluded every observation with zero distance from the
+reference observation.
+
+The corrected implementation uses inclusive marginal
+counts and excludes only the reference observation.
+This correction applies to the CPU, GPU, and optimized
+sorted counting paths.
+
+The existing minimum-count safeguard is retained.
+
+The sorted counting regression tests now cover all
+embedded observations and compare both implementations
+against an independent inclusive-counting calculation.
+
+**Pre-correction baseline commit:** `466d983`
+
+**Impact on existing estimates:** Estimates can change
+when repeated target values occur within marginal
+neighborhoods.
+
+Jingyuan Chen's original Week 6 benchmarks were repeated
+using eight seeds, 20,000 observations, embedding=1,
+and k=16.
+
+| Benchmark | Population TE | Before | After |
+|---|---|---|---|
+| Gaussian link | 0.24734812 | 0.25262642 | 0.25262642 |
+| 80% zeros, no link | 0 | 0.78160326 | 0.92950582 |
+| Echo, no link | 0 | -2.75649836 | -2.75649836 |
+| Echo plus gated link | 0.04946962 | -3.47095048 | -3.47095048 |
+
+All values are median estimates in nats.
+
+The zero-heavy benchmark changed by approximately
+0.147903 nats. The other three benchmarks remained
+unchanged at the reported numerical precision.
+
+The correction does not resolve the statistical
+limitations of KSG on mixed data. In the zero-heavy
+benchmark, the corrected counting procedure actually
+increased the deviation from population TE.
+
+Constant-target estimates also remained unchanged,
+indicating a separate degeneracy problem.
+
+Independent counting tests and CUDA simulator tests
+pass. Physical GPU hardware validation remains
+outstanding.
+
+### Constant-series special case
+
+The difference-based KSG estimator can return large
+positive estimates when the target series is constant,
+despite the absence of target uncertainty.
+
+For a constant target and a continuously distributed
+source, the observed erroneous estimate in the one-lag
+case is explained by the difference between the
+digamma of the number of other embedded observations
+and the digamma of the neighbor count.
+
+Correcting marginal zero-distance counting does not
+resolve this degeneracy.
+
+The implementation now explicitly returns zero when
+either input series is constant, after performing the
+existing input validation and numerical preparation.
+
+This behavior is shared by the legacy interface, public
+estimator interface, CPU and GPU backends, and optimized
+workspace.
+
+The optional legacy duplicate-data safety check retains
+its existing behavior.
+
+**Pre-correction baseline commit:** `1fdc359`
+
+**Impact on existing estimates:** Constant-target
+estimates can change substantially. Nonconstant series
+do not enter the new special case.
+
+A benchmark used a constant zero-valued target and
+a standard normal source with 1,000 observations,
+embedding=1, and numpy.random.default_rng(2026).
+
+| k | Before (nats) | After (nats) |
+|---|---|---|
+| 1 | 7.48246786 | 0.00000000 |
+| 4 | 5.64913452 | 0.00000000 |
+| 16 | 4.16423886 | 0.00000000 |
+
+Constant-source and jointly constant benchmarks already
+returned zero before this correction.
+
+The new behavior is verified across multiple embedding
+lengths, neighbor counts, and estimator interfaces.
+GPU computation is bypassed for constant inputs.
+
+This special case does not establish the validity of
+KSG for general discrete or mixed distributions.
+A constant observed sample also does not necessarily
+imply a constant underlying population process.

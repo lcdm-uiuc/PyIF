@@ -99,6 +99,10 @@ def te_compute(X, Y, k=1, embedding=1, safetyCheck=False, GPU=False):
         X = prepared["target"]
         Y = prepared["source"]
 
+    # Constant series contain no transferable information.
+    if np.all(X == X[0]) or np.all(Y == Y[0]):
+        return 0.0
+
     # Make Spaces
     xkyPts, kyPts, xkPts, kPts, nPts = helper.make_spaces(X, Y,
      embedding=embedding)
