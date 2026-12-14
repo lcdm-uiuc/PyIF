@@ -1,5 +1,17 @@
 """Signed Mesner--Shalizi CMI, arXiv:1912.03387v1, equations 18--19.
 
+Original implementation by Jingyuan Chen (2026).
+Integrated into PyIF by Akul Sharma (2026).
+
+Method reference:
+    Mesner, O. C., and Shalizi, C. R.
+    Conditional Mutual Information Estimation for
+    Mixed, Discrete and Continuous Data.
+    https://arxiv.org/abs/1912.03387v1
+
+Independent validation reference:
+    https://github.com/omesner/knncmi/tree/f25622cadbeedb7e93d36bae474ab8e3ce0cb430
+
 Max norm; inclusive balls; counts exclude the query observation. The logarithmic
 branch applies whenever the joint-ball count exceeds k, including ties at a
 positive radius. Equation 20's final clipping is intentionally not applied.
