@@ -11,6 +11,8 @@ from .preprocessing import (
     prepare_source,
     combine_spaces,
     ksg_needs_scaling,
+    ksg_tie_statistics,
+    warn_ksg_ties,
 )
 
 
@@ -57,6 +59,7 @@ class TEWorkspace:
         self._sources = {}
         self._target_trees = {}
         self._sorted_targets = {}
+        self._tie_stats = {}
 
     
     def _check_embedding(self, embedding):
@@ -125,7 +128,16 @@ class TEWorkspace:
 
         return self._sorted_targets[key]
 
+    def _get_tie_statistics(self, name):
+        """Reuse tie statistics for an immutable series."""
 
+        if name not in self._tie_stats:
+            self._tie_stats[name] = ksg_tie_statistics(
+                self._series[name]
+            )
+
+        return self._tie_stats[name]
+    
     def make_spaces(self, source_name, target_name, embedding=1):
         """Construct the four legacy KSG spaces from cached histories."""
         target = self.get_target(target_name, embedding)
@@ -181,6 +193,12 @@ class TEWorkspace:
             or np.all(source == source[0])
         ):
             return 0.0
+
+        warn_ksg_ties(
+            self._get_tie_statistics(source_name),
+            self._get_tie_statistics(target_name),
+            k,
+        )
 
         # These trees depend on the particular source-target pair.
         xky_tree = KDTree(xky, metric="chebyshev")

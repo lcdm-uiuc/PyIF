@@ -8,7 +8,7 @@ The following issues were identified during Jingyuan Chen's Fall 2026 research e
 |---|---|---|
 | History count allocation | Embedding length was subtracted twice, omitting the final embedded observations and potentially causing failures on valid inputs | Corrected; changes numerical estimates |
 | Neighbor radius calculation | Marginal counting radii were calculated using only the kth joint-space neighbor rather than all k nearest neighbors | Corrected; changes numerical estimates for k > 1 in tested configurations |
-| Repeated observations and exact zeros | Large erroneous estimates persist on mixed-data benchmarks after implementation corrections | Statistical limitation remains; Mesner-Shalizi recommended |
+| Repeated observations and exact zeros | Large erroneous estimates persist on mixed-data benchmarks after implementation corrections | Empirical warning implemented; statistical limitation remains; Mesner-Shalizi recommended |
 | Marginal zero-distance counting | Target marginal counts excluded all equal-valued observations rather than only the reference observation | Corrected; changes estimates on affected tied inputs |
 | Constant series | Nonzero estimates for constant target observations despite zero population TE | Addressed through an explicit zero-TE special case; changes constant-target estimates |
 | Extreme numerical magnitudes | Internal distance calculations may overflow despite finite input observations | Mitigated through loss-checked common binary scaling; changes affected extreme-input estimates |
@@ -554,3 +554,17 @@ estimation will be investigated separately.
 
 The existing difference-based KSG estimation method
 has not been replaced.
+
+## KSG tie-warning diagnostic
+
+An empirical warning criterion is now applied to KSG
+estimation using the share and concentration of tied
+observations, the requested neighbor count, and
+consecutive target repetitions.
+
+This diagnostic does not change numerical estimates or
+resolve the statistical limitations of the KSG method.
+
+The experimental development, thresholds, results,
+and limitations are documented in
+[KSG tie sensitivity experiments](../validation/ksg_tie_experiments.md).

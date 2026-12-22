@@ -151,6 +151,30 @@ estimates.
 For reproducibility, record the package version, source Git
 revision, and estimator settings when reporting results.
 
+### KSG tie warnings
+
+PyIF emits a `KSGTieWarning` when an empirical diagnostic
+indicates that repeated or stale observations may make
+the KSG estimate unreliable.
+
+The diagnostic considers the proportion and concentration
+of tied observations in both input series, the number of
+neighbors, and the frequency of consecutive repeated
+observations in the target.
+
+Warnings do not reject inputs or modify the numerical
+estimate. Exactly constant series retain the zero-TE
+shortcut without a warning.
+
+The warning criterion is an empirical screening heuristic,
+not a statistical guarantee. The absence of a warning does
+not establish estimator reliability. Mesner-Shalizi remains
+the recommended alternative for mixed or discrete data.
+
+See [KSG tie sensitivity experiments](validation/ksg_tie_experiments.md)
+for the diagnostic definition, experimental results, and
+limitations.
+
 ## Estimator architecture
 
 PyIF uses a shared `estimate_te()` interface with estimator-specific configuration classes. The `PyIF.estimators` registry maps estimator names to their configuration types and calculation functions.
