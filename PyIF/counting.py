@@ -5,7 +5,7 @@ from numba import njit
 
 @njit(cache=True)
 def _legacy_radius_count(sorted_values, point, radius):
-    """Count sorted values using exact legacy distance comparisons."""
+    """Count inclusive marginal neighbors, excluding self."""
 
     left = np.searchsorted(
         sorted_values, point - radius, side="left"
@@ -48,20 +48,8 @@ def _legacy_radius_count(sorted_values, point, radius):
             sorted_values, sorted_values[right - 1], side="left"
         )
 
-    # Exclude all observations with exactly zero difference.
-    zero_left = np.searchsorted(
-        sorted_values, point, side="left"
-    )
-    zero_right = np.searchsorted(
-        sorted_values, point, side="right"
-    )
-
-    zero_count = max(
-        0,
-        min(right, zero_right) - max(left, zero_left)
-    )
-
-    return max(1, right - left - zero_count)
+    # Exclude only the reference observation.
+    return max(1, right - left - 1)
 
 
 @njit(cache=True)

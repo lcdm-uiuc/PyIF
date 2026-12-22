@@ -94,6 +94,16 @@ def estimate_te(
 
     code_revision, working_tree_dirty = get_git_provenance()
 
+    tie_counts = {
+    "source": count_tied_observations(source),
+    "target": count_tied_observations(target),
+    }
+
+    tie_fractions = {
+        "source": tie_counts["source"] / len(source),
+        "target": tie_counts["target"] / len(target),
+    }
+
     return TEResult(
         raw_te=float(raw_te),
         units="nats",
@@ -108,8 +118,6 @@ def estimate_te(
         code_revision=code_revision,
         working_tree_dirty=working_tree_dirty,
         random_seed=None,
-        tie_counts={
-            "source": count_tied_observations(source),
-            "target": count_tied_observations(target),
-        },
+        tie_counts=tie_counts,
+        tie_fractions=tie_fractions,
     )

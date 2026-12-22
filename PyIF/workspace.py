@@ -2,12 +2,17 @@
 import numpy as np
 from sklearn.neighbors import KDTree
 from . import CPU_TE as cte
+from .te_compute import te_compute
+from .ms.numerics import checked_series
 from numbers import Integral
 
 from .preprocessing import (
     prepare_target,
     prepare_source,
     combine_spaces,
+    ksg_needs_scaling,
+    ksg_tie_statistics,
+    warn_ksg_ties,
 )
 
 
@@ -32,7 +37,12 @@ class TEWorkspace:
             if not np.issubdtype(arr.dtype, np.number) or not np.isrealobj(arr):
                 raise TypeError(f"{name} must contain real numeric values")
 
-            data = np.array(arr, dtype=np.float64, copy=True)
+            if np.issubdtype(arr.dtype, np.integer):
+                data, _ = checked_series(arr, name)
+            else:
+                data = np.array(
+                    arr, dtype=np.float64, copy=True
+                )
 
             if len(data) < 2 or not np.all(np.isfinite(data)):
                 raise ValueError(f"{name} has invalid observations")
@@ -49,6 +59,7 @@ class TEWorkspace:
         self._sources = {}
         self._target_trees = {}
         self._sorted_targets = {}
+        self._tie_stats = {}
 
     
     def _check_embedding(self, embedding):
@@ -117,7 +128,16 @@ class TEWorkspace:
 
         return self._sorted_targets[key]
 
+    def _get_tie_statistics(self, name):
+        """Reuse tie statistics for an immutable series."""
 
+        if name not in self._tie_stats:
+            self._tie_stats[name] = ksg_tie_statistics(
+                self._series[name]
+            )
+
+        return self._tie_stats[name]
+    
     def make_spaces(self, source_name, target_name, embedding=1):
         """Construct the four legacy KSG spaces from cached histories."""
         target = self.get_target(target_name, embedding)
@@ -141,6 +161,19 @@ class TEWorkspace:
             raise ValueError("k must be a positive integer")
 
         k = int(k)
+        target = self._series[target_name]
+        source = self._series[source_name]
+
+        # Extreme pairs require common numerical scaling.
+        # Bypass cached trees to avoid mixing coordinate scales.
+        if ksg_needs_scaling(target, source):
+            return te_compute(
+                target,
+                source,
+                k=k,
+                embedding=embedding,
+                GPU=False,
+            )
 
         # Construct pair-specific spaces from cached histories.
         xky, ky, xk, history, n_points = self.make_spaces(
@@ -153,6 +186,19 @@ class TEWorkspace:
             raise ValueError(
                 "k must be less than the number of embedded rows"
             )
+
+        # Match the legacy constant-series convention.
+        if (
+            np.all(target == target[0])
+            or np.all(source == source[0])
+        ):
+            return 0.0
+
+        warn_ksg_ties(
+            self._get_tie_statistics(source_name),
+            self._get_tie_statistics(target_name),
+            k,
+        )
 
         # These trees depend on the particular source-target pair.
         xky_tree = KDTree(xky, metric="chebyshev")

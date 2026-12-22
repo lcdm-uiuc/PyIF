@@ -1,6 +1,7 @@
 import numpy as np
 from numba import cuda
 from scipy.special import digamma  # to compute log derivative of gamma function
+from .helper import projected_neighbor_radii
 
 @cuda.jit
 def countsInKD(fn_cntX_XKY_arr, fn_cntX_XK_arr, fn_X, fn_xkyPts, fn_xdistXKY, fn_xdistXK, embedding):
@@ -22,14 +23,24 @@ def countsInKD(fn_cntX_XKY_arr, fn_cntX_XK_arr, fn_X, fn_xkyPts, fn_xdistXKY, fn
     """
     #Get distances
     i = cuda.blockDim.x * cuda.blockIdx.x + cuda.threadIdx.x
+
+    if i >= len(fn_cntX_XKY_arr):
+        return
+
     ArCnt1 = 0
     ArCnt2 = 0
     point = fn_xkyPts[i][0]
     for j in range(embedding, len(fn_X)):
+        # Exclude only the reference observation.
+        if j == i + embedding:
+            continue
+
         difference = abs(point - fn_X[j])
-        if difference <= fn_xdistXKY[i] and difference != 0:
+
+        if difference <= fn_xdistXKY[i]:
             ArCnt1 += 1
-        if difference <= fn_xdistXK[i] and difference != 0:
+
+        if difference <= fn_xdistXK[i]:
             ArCnt2 += 1
 
     if ArCnt1 == 0:
@@ -71,43 +82,23 @@ xkyPts, kyPts, xkPts, kPts, nPts, X, embedding=1, k=1):
     #counters for summing the digammas of the point counts.
     cntX_XKY, cntX_XK, cntKY_XKY, cntK_XK = 0,0,0,0
 
-    # for each point in the XKY space,
-    # Return the distance and indicies of k nearest neighbors
-    dists, idxs = xkykdTree.query(xkyPts, k=k+1)
-    idx = idxs[:, 1:] # Drop first index since it is a duplicate
+    # Calculate KSG-2 projected marginal radii.
+    xdistXKY, kydist = projected_neighbor_radii(
+        xkykdTree, xkyPts, k
+    )
 
-    # Grab kth neighbor
-    idx = idx[:, k-1]
-    # Calculate the X distance and KY distance in xky space
-
-    xdistXKY= np.absolute(np.subtract(xkyPts[:, 0], xkyPts[idx][:, 0]))
-    kydist= np.absolute(np.subtract(xkyPts[:, 1:], xkyPts[idx][:, 1:]))
-
-    # Take column with maximum distance
-    kydist = np.amax(kydist, axis=1)
-
-    # perform the same operations in the xk space
-
-    # Returns distance and indicies of k nearest neighbors
-    dists, idxs = xkkdTree.query(xkPts, k=k+1)
-    idx = idxs[:, 1:] # Drop first index since it is a duplicate
-    # Grab closest neighbors
-    idx = idx[:, k-1]
-    # Calculate the K distance and the XK distance.
-    xdistXK= np.absolute(np.subtract(xkPts[:, 0], xkPts[idx][:, 0]))
-    kdist = np.absolute(np.subtract(xkPts[:, 1:], xkPts[idx][:, 1:]))
-
-    # Take column with maximum distance
-    kdist = np.amax(kdist, axis=1)
+    xdistXK, kdist = projected_neighbor_radii(
+        xkkdTree, xkPts, k
+    )
      # temp counters
     Cnt1, Cnt2 = 0,0
 
 
-    cntX_XKY_arr = np.zeros(len(xkyPts) - embedding, dtype="float")
-    cntX_XK_arr = np.zeros(len(xkyPts) - embedding, dtype="float")
+    cntX_XKY_arr = np.zeros(len(xkyPts), dtype="float")
+    cntX_XK_arr = np.zeros(len(xkyPts), dtype="float")
 
     threadsPerBlock = 32
-    blocksPerGrid = (len(xkyPts) - embedding + threadsPerBlock - 1) // threadsPerBlock
+    blocksPerGrid = (len(xkyPts) + threadsPerBlock - 1) // threadsPerBlock
 
     countsInKD[blocksPerGrid, threadsPerBlock](cntX_XKY_arr, cntX_XK_arr, X, xkyPts, xdistXKY, xdistXK, embedding)
 
