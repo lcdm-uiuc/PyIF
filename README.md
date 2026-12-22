@@ -58,6 +58,15 @@ The estimate is from `source` to `target`. The returned
 `TEResult` also contains resolved settings, tie counts,
 input hashes, and software provenance.
 
+The result reports `tie_counts` and `tie_fractions` separately
+for the source and target series. The fraction is the number
+of observations belonging to repeated-value groups divided
+by the total number of observations in that series.
+
+These diagnostics describe the original input observations.
+They do not correct estimator bias or measure all possible
+neighbor-distance ties.
+
 ## Mesner-Shalizi estimator
 
 The Mesner-Shalizi estimator uses mixed conditional mutual information to estimate transfer entropy for numeric discrete, continuous, and mixed data. It is particularly useful for series containing repeated observations or exact zeros, where KSG estimates may be unreliable.
@@ -115,6 +124,32 @@ The legacy `te_compute(X, Y)` function accepts NumPy arrays with shape `(N,)` or
 - `embedding`: controls the number of past observations of `X` (the target series) used in the calculation. The current implementation uses only one lag of `Y` (the source series), regardless of the embedding value. `te_compute(X, Y)` estimates transfer entropy from Y to X.
 - `GPU`: a boolean argument that indicates if CUDA compatible GPUs should be used to estimate transfer entropy instead of your computer's CPUs.
 -  `safetyCheck`: a boolean argument can be used to check for duplicates rows in your dataset.
+
+## KSG numerical changes
+
+The corrected KSG implementation in this development version
+can produce different transfer entropy estimates from previous
+versions of PyIF, even when the inputs and estimator settings
+are unchanged.
+
+Corrections include embedded-sample coverage, projected
+neighbor radii, marginal counting, neighbor self-exclusion,
+constant-series handling, and numerical precision safeguards.
+
+See [Known estimator issues](docs/known_issues.md) for
+individual corrections, reproducible before-and-after
+comparisons, and remaining statistical limitations.
+
+These corrections improve implementation correctness but
+do not eliminate KSG's limitations on discrete, mixed,
+or strongly self-predictive data.
+
+The constant-series shortcut applies only to exactly constant
+inputs. Nearly constant inputs may still yield unreliable
+estimates.
+
+For reproducibility, record the package version, source Git
+revision, and estimator settings when reporting results.
 
 ## Estimator architecture
 

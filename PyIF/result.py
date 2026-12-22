@@ -32,3 +32,5 @@ class TEResult:
     )
 
     tie_counts: dict[str, int] = field(default_factory=dict)
+
+    tie_fractions: dict[str, float] = field(default_factory=dict)

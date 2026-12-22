@@ -474,6 +474,18 @@ KSG for general discrete or mixed distributions.
 A constant observed sample also does not necessarily
 imply a constant underlying population process.
 
+The constant-series shortcut applies only when every
+observation in either input series is exactly equal.
+Nearly constant series do not enter this special case
+and may still produce large erroneous estimates.
+
+In particular, a target that is constant except for
+a single observation can produce a large positive KSG
+estimate. The shortcut therefore does not address
+near-constant or highly concentrated distributions.
+Mesner-Shalizi is recommended as an alternative for
+such mixed-data inputs.
+
 ## Combined impact of KSG corrections
 
 The original implementation at commit `59b093d`
