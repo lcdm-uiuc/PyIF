@@ -95,7 +95,23 @@ def tie_statistics(values, k):
     }
 
 
-def workspace_estimates(source, target):
+def generate_series(rng, n, model):
+    innovations = rng.normal(size=n)
+
+    if model == "iid":
+        return innovations
+
+    values = innovations.copy()
+    for i in range(1, n):
+        values[i] = (
+            0.5 * values[i - 1]
+            + np.sqrt(0.75) * innovations[i]
+        )
+
+    return values
+
+
+def workspace_estimates(source, target, k_values):
     workspace = TEWorkspace({
         "source": source,
         "target": target,
@@ -108,12 +124,12 @@ def workspace_estimates(source, target):
             k=k,
             embedding=1,
         )
-        for k in K_VALUES
+        for k in k_values
     }
 
 
 def verify_legacy(source, target, estimates):
-    for k in K_VALUES:
+    for k in estimates:
         legacy = te_compute(
             target,
             source,
@@ -134,6 +150,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--n", type=int, default=5000)
     parser.add_argument("--seeds", type=int, default=10)
+    parser.add_argument("--seed-start", type=int, default=0)
+    parser.add_argument(
+        "--k-values",
+        type=int,
+        nargs="+",
+        default=K_VALUES,
+    )
+    parser.add_argument(
+        "--model",
+        choices=["iid", "ar"],
+        default="iid",
+    )
 
     parser.add_argument(
         "--output",
@@ -155,15 +183,15 @@ def main():
     with output.open("w", newline="") as handle:
         writer = None
 
-        for seed in range(args.seeds):
+        for seed in range(args.seed_start, args.seed_start + args.seeds):
             rng = np.random.default_rng(seed)
 
-            source = rng.normal(size=args.n)
-            target = rng.normal(size=args.n)
+            source = generate_series(rng, args.n, args.model)
+            target = generate_series(rng, args.n, args.model)
 
-            baseline = workspace_estimates(source, target)
+            baseline = workspace_estimates(source, target, args.k_values)
 
-            if seed == 0:
+            if seed == args.seed_start:
                 verify_legacy(source, target, baseline)
 
             for fi, fraction in enumerate(TIE_FRACTIONS):
@@ -200,10 +228,10 @@ def main():
                             else target
                         )
 
-                        estimates = workspace_estimates(s, t)
+                        estimates = workspace_estimates(s, t, args.k_values)
 
                         if (
-                            seed == 0
+                            seed == args.seed_start
                             and fraction == 0.10
                             and pattern in ("single", "stale20")
                             and placement == "both"
@@ -219,6 +247,7 @@ def main():
                                 "dirty": dirty,
                                 "seed": seed,
                                 "N": args.n,
+                                "model": args.model,
                                 "embedding": 1,
                                 "k": k,
                                 "pattern": pattern,
@@ -248,7 +277,7 @@ def main():
 
             handle.flush()
             print(
-                f"Completed seed {seed + 1}/{args.seeds}",
+                f"Completed seed {seed - args.seed_start + 1}/{args.seeds}",
                 flush=True,
             )
 
