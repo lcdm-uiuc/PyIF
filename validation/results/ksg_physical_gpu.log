@@ -1,0 +1,164 @@
+Physical GPU validation
+Commit: 235c13c4b31437a2b9f540e87b351c442a02ade1
+Working tree dirty: False
+Python: 3.12.11
+NumPy: 2.4.6
+SciPy: 1.18.0
+scikit-learn: 1.9.0
+Numba: 0.66.0
+CUDA simulator: 0
+CUDA device: <CUDA device 0 'b'NVIDIA A40''>
+NVIDIA A40, 595.112.13
+Testing block_boundary_N32_e1
+  CPU=-0.039965898007, GPU=-0.039965898007, delta=0.000e+00, warnings=0, PASS
+Testing block_boundary_N33_e1
+  CPU=0.171815197831, GPU=0.171815197831, delta=0.000e+00, warnings=0, PASS
+Testing block_boundary_N34_e1
+  CPU=0.098221983164, GPU=0.098221983164, delta=0.000e+00, warnings=0, PASS
+Testing block_boundary_N64_e1
+  CPU=0.395707274013, GPU=0.395707274013, delta=0.000e+00, warnings=0, PASS
+Testing block_boundary_N65_e1
+  CPU=-0.018089224531, GPU=-0.018089224531, delta=0.000e+00, warnings=0, PASS
+Testing block_boundary_N66_e1
+  CPU=-0.324863224414, GPU=-0.324863224414, delta=0.000e+00, warnings=0, PASS
+Testing block_boundary_N8_e4
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=0, PASS
+Testing block_boundary_N8_e5
+  CPU=-0.333333333333, GPU=-0.333333333333, delta=0.000e+00, warnings=0, PASS
+Testing continuous_e1_k1
+  CPU=0.135698942801, GPU=0.135698942801, delta=0.000e+00, warnings=0, PASS
+Testing continuous_e1_k4
+  CPU=0.009506195987, GPU=0.009506195987, delta=0.000e+00, warnings=0, PASS
+Testing continuous_e1_k8
+  CPU=0.036636586658, GPU=0.036636586658, delta=0.000e+00, warnings=0, PASS
+Testing continuous_e3_k1
+  CPU=0.187021471004, GPU=0.187021471004, delta=0.000e+00, warnings=0, PASS
+Testing continuous_e3_k4
+  CPU=-0.032707963028, GPU=-0.032707963028, delta=0.000e+00, warnings=0, PASS
+Testing continuous_e3_k8
+  CPU=0.030626834370, GPU=0.030626834370, delta=0.000e+00, warnings=0, PASS
+Testing tied_e1_k1
+  CPU=-0.179426021351, GPU=-0.179426021351, delta=0.000e+00, warnings=1, PASS
+Testing tied_e1_k4
+  CPU=0.006030169607, GPU=0.006030169607, delta=0.000e+00, warnings=1, PASS
+Testing tied_e1_k8
+  CPU=0.038308249884, GPU=0.038308249884, delta=0.000e+00, warnings=1, PASS
+Testing tied_e3_k1
+  CPU=-0.101575120809, GPU=-0.101575120809, delta=0.000e+00, warnings=1, PASS
+Testing tied_e3_k4
+  CPU=-0.036377676505, GPU=-0.036377676505, delta=0.000e+00, warnings=1, PASS
+Testing tied_e3_k8
+  CPU=0.148251270993, GPU=0.148251270993, delta=0.000e+00, warnings=1, PASS
+Testing constant_source_k1
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=0, PASS
+Testing constant_source_k4
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=0, PASS
+Testing constant_target_k1
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=0, PASS
+Testing constant_target_k4
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=0, PASS
+Testing constant_both_k1
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=0, PASS
+Testing constant_both_k4
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=0, PASS
+Testing near_constant_source_k1
+  CPU=-0.010154675901, GPU=-0.010154675901, delta=0.000e+00, warnings=1, PASS
+Testing near_constant_source_k4
+  CPU=0.004833091789, GPU=0.004833091789, delta=0.000e+00, warnings=1, PASS
+Testing near_constant_target_k1
+  CPU=5.309339602110, GPU=5.309339602110, delta=0.000e+00, warnings=1, PASS
+Testing near_constant_target_k4
+  CPU=3.524477937318, GPU=3.524477937318, delta=0.000e+00, warnings=1, PASS
+Testing near_constant_both_k1
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=1, PASS
+Testing near_constant_both_k4
+  CPU=0.000000000000, GPU=0.000000000000, delta=0.000e+00, warnings=1, PASS
+Testing scale_-1020_e1_k1
+  CPU=-0.125697299740, GPU=-0.125697299740, delta=0.000e+00, warnings=0, PASS
+Testing scale_-1020_e1_k4
+  CPU=-0.030613530931, GPU=-0.030613530931, delta=0.000e+00, warnings=0, PASS
+Testing scale_-1020_e1_k8
+  CPU=-0.046264625445, GPU=-0.046264625445, delta=0.000e+00, warnings=0, PASS
+Testing scale_-1020_e3_k1
+  CPU=0.009431379783, GPU=0.009431379783, delta=0.000e+00, warnings=0, PASS
+Testing scale_-1020_e3_k4
+  CPU=0.040364054684, GPU=0.040364054684, delta=0.000e+00, warnings=0, PASS
+Testing scale_-1020_e3_k8
+  CPU=0.012859058839, GPU=0.012859058839, delta=0.000e+00, warnings=0, PASS
+Testing scale_-600_e1_k1
+  CPU=-0.125697299740, GPU=-0.125697299740, delta=0.000e+00, warnings=0, PASS
+Testing scale_-600_e1_k4
+  CPU=-0.030613530931, GPU=-0.030613530931, delta=0.000e+00, warnings=0, PASS
+Testing scale_-600_e1_k8
+  CPU=-0.046264625445, GPU=-0.046264625445, delta=0.000e+00, warnings=0, PASS
+Testing scale_-600_e3_k1
+  CPU=0.009431379783, GPU=0.009431379783, delta=0.000e+00, warnings=0, PASS
+Testing scale_-600_e3_k4
+  CPU=0.040364054684, GPU=0.040364054684, delta=0.000e+00, warnings=0, PASS
+Testing scale_-600_e3_k8
+  CPU=0.012859058839, GPU=0.012859058839, delta=0.000e+00, warnings=0, PASS
+Testing scale_600_e1_k1
+  CPU=-0.125697299740, GPU=-0.125697299740, delta=0.000e+00, warnings=0, PASS
+Testing scale_600_e1_k4
+  CPU=-0.030613530931, GPU=-0.030613530931, delta=0.000e+00, warnings=0, PASS
+Testing scale_600_e1_k8
+  CPU=-0.046264625445, GPU=-0.046264625445, delta=0.000e+00, warnings=0, PASS
+Testing scale_600_e3_k1
+  CPU=0.009431379783, GPU=0.009431379783, delta=0.000e+00, warnings=0, PASS
+Testing scale_600_e3_k4
+  CPU=0.040364054684, GPU=0.040364054684, delta=0.000e+00, warnings=0, PASS
+Testing scale_600_e3_k8
+  CPU=0.012859058839, GPU=0.012859058839, delta=0.000e+00, warnings=0, PASS
+Testing scale_1020_e1_k1
+  CPU=-0.125697299740, GPU=-0.125697299740, delta=0.000e+00, warnings=0, PASS
+Testing scale_1020_e1_k4
+  CPU=-0.030613530931, GPU=-0.030613530931, delta=0.000e+00, warnings=0, PASS
+Testing scale_1020_e1_k8
+  CPU=-0.046264625445, GPU=-0.046264625445, delta=0.000e+00, warnings=0, PASS
+Testing scale_1020_e3_k1
+  CPU=0.009431379783, GPU=0.009431379783, delta=0.000e+00, warnings=0, PASS
+Testing scale_1020_e3_k4
+  CPU=0.040364054684, GPU=0.040364054684, delta=0.000e+00, warnings=0, PASS
+Testing scale_1020_e3_k8
+  CPU=0.012859058839, GPU=0.012859058839, delta=0.000e+00, warnings=0, PASS
+Testing scale_1024_e1_k1
+  CPU=-0.125697299740, GPU=-0.125697299740, delta=0.000e+00, warnings=0, PASS
+Testing scale_1024_e1_k4
+  CPU=-0.030613530931, GPU=-0.030613530931, delta=0.000e+00, warnings=0, PASS
+Testing scale_1024_e1_k8
+  CPU=-0.046264625445, GPU=-0.046264625445, delta=0.000e+00, warnings=0, PASS
+Testing scale_1024_e3_k1
+  CPU=0.009431379783, GPU=0.009431379783, delta=0.000e+00, warnings=0, PASS
+Testing scale_1024_e3_k4
+  CPU=0.040364054684, GPU=0.040364054684, delta=0.000e+00, warnings=0, PASS
+Testing scale_1024_e3_k8
+  CPU=0.012859058839, GPU=0.012859058839, delta=0.000e+00, warnings=0, PASS
+Testing integer_4611686018427387904_target
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+Testing integer_4611686018427387904_source
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+Testing integer_4611686018427387904_both
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+Testing integer_-4611686018427387904_target
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+Testing integer_-4611686018427387904_source
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+Testing integer_-4611686018427387904_both
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+Testing integer_9223372036854775808_target
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+Testing integer_9223372036854775808_source
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+Testing integer_9223372036854775808_both
+  CPU=0.057223545946, GPU=0.057223545946, delta=0.000e+00, warnings=0, PASS
+/u/akulshar/venvs/pyif-modern/lib/python3.12/site-packages/numba/cuda/dispatcher.py:537: NumbaPerformanceWarning: Grid size 8 will likely result in GPU under-utilization due to low occupancy.
+  warn(NumbaPerformanceWarning(msg))
+/u/akulshar/venvs/pyif-modern/lib/python3.12/site-packages/numba/cuda/cudadrv/devicearray.py:887: NumbaPerformanceWarning: Host array used in CUDA kernel will incur copy overhead to/from device.
+  warn(NumbaPerformanceWarning(msg))
+
+Public API CPU/GPU comparison: PASS
+Legacy configurations passed: 71
+Constant shortcuts: 6
+Nonconstant configurations: 65
+Maximum legacy absolute difference: 0.0
+Physical GPU validation: PASS

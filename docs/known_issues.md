@@ -109,8 +109,7 @@ The correction also resolves failures caused by empty
 or negatively sized count arrays for otherwise valid inputs.
 
 CPU and simulated GPU estimates agreed within 1e-12 nats
-across six test configurations. Physical GPU hardware
-validation remains outstanding.
+across six test configurations. Physical GPU validation has since passed on an NVIDIA A40. See [hardware validation results](../validation/ksg_gpu_validation.md).
 
 These results establish the numerical impact of the
 implementation correction, not the statistical accuracy
@@ -156,8 +155,7 @@ kth-neighbor boundary ties, within a tolerance of 1e-12 nats.
 
 The optimized CPU counting path also agrees with the independent
 reference on these configurations. CPU and simulated GPU estimates
-agreed across 24 additional configurations. Physical GPU hardware
-validation remains outstanding.
+agreed across 24 additional configurations. Physical GPU validation has since passed on an NVIDIA A40. See [hardware validation results](../validation/ksg_gpu_validation.md).
 
 ### Boundary-distance ties
 
@@ -259,7 +257,7 @@ After the correction:
 - Extreme-scale public API and workspace tests pass.
 - All 18 extreme-scale CUDA simulator comparisons pass.
 
-Physical GPU hardware validation remains outstanding.
+Physical GPU validation has since passed on an NVIDIA A40. See [hardware validation results](../validation/ksg_gpu_validation.md).
 Large integer precision loss is addressed separately
 in the following section.
 
@@ -321,7 +319,7 @@ Before the correction, floating-point conversion collapsed
 - Public API data hashes and tie counts are preserved.
 - All seven integer CUDA simulator comparisons pass.
 
-Physical GPU hardware validation remains outstanding.
+Physical GPU validation has since passed on an NVIDIA A40. See [hardware validation results](../validation/ksg_gpu_validation.md).
 
 This correction cannot recover information lost before
 the input arrays were supplied to PyIF. It also does not
@@ -417,8 +415,7 @@ Constant-target estimates also remained unchanged,
 indicating a separate degeneracy problem.
 
 Independent counting tests and CUDA simulator tests
-pass. Physical GPU hardware validation remains
-outstanding.
+pass. Physical GPU validation has since passed on an NVIDIA A40. See [hardware validation results](../validation/ksg_gpu_validation.md).
 
 ### Constant-series special case
 
@@ -545,8 +542,9 @@ identified implementation defects are addressed.
 - Negative estimates are retained rather than clipped.
 - Numerical safeguards have been validated on tested
   configurations, not all possible finite inputs.
-- CUDA simulator validation has been completed,
-  but physical GPU hardware validation remains outstanding.
+- CUDA simulator and physical GPU validation have been completed.
+  CPU and GPU estimates agreed exactly across 71 tested configurations
+  on an NVIDIA A40. See [hardware validation results](../validation/ksg_gpu_validation.md).
 
 Mesner-Shalizi remains available as a separate estimator.
 Frenzel-Pompe direct conditional mutual information
